@@ -1,4 +1,4 @@
-// Supabase 2.39.3 empacotado localmente em vendor/ (sem dependência de CDN)
+// Supabase (supabase-js 2.120.0) empacotado localmente em vendor/ (sem dependência de CDN)
 import { obterUsuarioLogado } from './sessao.js';
 import { createClient } from '../vendor/supabase/supabase.js';
 
@@ -7,7 +7,21 @@ const SUPABASE_URL = 'https://hhqzqohaxrvgpnjnoubz.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhocXpxb2hheHJ2Z3Buam5vdWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU1Mzg3MDMsImV4cCI6MjA2MTExNDcwM30.G7p1B55HlGa6GPguXffBWgullfOiUagpEUV_ezCbVVk';
 
 // Inicialização do cliente Supabase
-const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+// A sessão do Supabase Auth segue a mesma regra do app: por aba (sessionStorage) ou,
+// com "manter conectado" (flag authPersistente), no navegador (localStorage).
+const armazenamentoAuth = {
+    getItem: (k) => sessionStorage.getItem(k) ?? localStorage.getItem(k),
+    setItem: (k, v) => {
+        const destino = localStorage.getItem('authPersistente') ? localStorage : sessionStorage;
+        (destino === localStorage ? sessionStorage : localStorage).removeItem(k);
+        destino.setItem(k, v);
+    },
+    removeItem: (k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); }
+};
+
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { storage: armazenamentoAuth, storageKey: 'sb-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
 
 // Exporta o cliente Supabase
 export { supabaseClient as supabase };
@@ -369,6 +383,7 @@ async function realizarBackup() {
         link.href = url;
         link.download = `backup_crva_${new Date().toISOString().split('T')[0]}.json`;
         link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
 
         return true;
     } catch (error) {
@@ -377,46 +392,69 @@ async function realizarBackup() {
 }
 
 async function restaurarBackup(arquivoBackup) {
+    // 1) Valida tudo ANTES de apagar qualquer coisa
+    const backup = typeof arquivoBackup === 'string' ? JSON.parse(arquivoBackup) : arquivoBackup;
+    if (!backup || !Array.isArray(backup.processos) || !Array.isArray(backup.historico)) {
+        throw new Error('Arquivo de backup inválido: esperado { processos: [], historico: [] }.');
+    }
+    const idsProcessos = new Set();
+    for (const p of backup.processos) {
+        if (!p || typeof p !== 'object' || p.id == null || !p.numero_processo) {
+            throw new Error('Arquivo de backup inválido: há processo sem id ou sem número.');
+        }
+        idsProcessos.add(p.id);
+    }
+    for (const h of backup.historico) {
+        if (!h || typeof h !== 'object' || (h.processo_id != null && !idsProcessos.has(h.processo_id))) {
+            throw new Error('Arquivo de backup inválido: há histórico ligado a processo inexistente no arquivo.');
+        }
+    }
+
+    // 2) Guarda uma cópia do que existe hoje, para desfazer se algo falhar no meio
+    const { data: processosAtuais, error: e1 } = await supabaseClient.from('processos').select('*');
+    if (e1) throw new Error('Não foi possível ler os dados atuais: ' + e1.message);
+    const { data: historicoAtual, error: e2 } = await supabaseClient.from('historico').select('*');
+    if (e2) throw new Error('Não foi possível ler os dados atuais: ' + e2.message);
+
+    const inserir = async (processos, historico) => {
+        if (processos.length > 0) {
+            const { error } = await supabaseClient.from('processos').insert(processos);
+            if (error) throw error;
+        }
+        if (historico.length > 0) {
+            const { error } = await supabaseClient.from('historico').insert(historico);
+            if (error) throw error;
+        }
+    };
+
     try {
-        const backup = JSON.parse(arquivoBackup);
-
-        // Limpar dados existentes
-        await supabaseClient.from('historico').delete().neq('id', 0);
-        await supabaseClient.from('processos').delete().neq('id', 0);
-
-        // Restaurar processos
-        if (backup.processos.length > 0) {
-            const { error: erroProcessos } = await supabaseClient
-                .from('processos')
-                .insert(backup.processos);
-
-            if (erroProcessos) throw erroProcessos;
-        }
-
-        // Restaurar histórico
-        if (backup.historico.length > 0) {
-            const { error: erroHistorico } = await supabaseClient
-                .from('historico')
-                .insert(backup.historico);
-
-            if (erroHistorico) throw erroHistorico;
-        }
-
+        const { error: eh } = await supabaseClient.from('historico').delete().neq('id', 0);
+        if (eh) throw eh;
+        const { error: ep } = await supabaseClient.from('processos').delete().neq('id', 0);
+        if (ep) throw ep;
+        await inserir(backup.processos, backup.historico);
         return true;
     } catch (error) {
-        throw new Error('Erro ao restaurar backup: ' + error.message);
+        // Desfaz: recoloca o que havia antes (processos antes do histórico)
+        try {
+            await supabaseClient.from('historico').delete().neq('id', 0);
+            await supabaseClient.from('processos').delete().neq('id', 0);
+            await inserir(processosAtuais, historicoAtual);
+        } catch (erroDesfazer) {
+            throw new Error('Erro ao restaurar e também ao desfazer. NÃO feche esta página e faça um backup manual dos dados do arquivo. Detalhe: ' + error.message);
+        }
+        throw new Error('Erro ao restaurar backup (nada foi alterado): ' + error.message);
     }
 }
 
 // Função para testar conexão
 async function testarConexao() {
     try {
-        console.log('Iniciando teste de conexão com o banco...');
-        console.log('URL:', SUPABASE_URL);
         
+        // Ping leve numa tabela pública de monitoramento (não depende de login nem expõe dados de usuários)
         const { data, error } = await supabaseClient
-            .from('credenciais')
-            .select('*')
+            .from('monitoramento_atividade')
+            .select('id')
             .limit(1);
 
         if (error) {
@@ -428,7 +466,6 @@ async function testarConexao() {
             };
         }
 
-        console.log('Conexão bem-sucedida! Dados encontrados:', data);
         return {
             success: true,
             data: data,
@@ -447,7 +484,6 @@ async function testarConexao() {
 // Função para verificar se a tabela existe
 async function verificarTabela(tabela) {
     try {
-        console.log(`Verificando existência da tabela ${tabela}...`);
         const { data, error } = await supabaseClient
             .from(tabela)
             .select('count')
@@ -458,7 +494,6 @@ async function verificarTabela(tabela) {
             return false;
         }
 
-        console.log(`Tabela ${tabela} existe e está acessível`);
         return true;
     } catch (error) {
         console.error(`Erro ao verificar tabela ${tabela}:`, error);

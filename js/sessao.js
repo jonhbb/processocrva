@@ -2,8 +2,19 @@
 const CHAVE = 'usuarioLogado';
 const DURACAO_PERMANENTE_MS = 12 * 60 * 60 * 1000;
 
+// Deve ser chamada ANTES do login no Supabase Auth, para o token ser gravado no lugar certo.
+export function definirPersistencia(manterConectado) {
+    if (manterConectado) localStorage.setItem('authPersistente', '1');
+    else localStorage.removeItem('authPersistente');
+}
+
 export function salvarSessao(usuario, manterConectado = false) {
+    const token = sessionStorage.getItem('sb-auth') ?? localStorage.getItem('sb-auth');
     encerrarSessao();
+    if (token) {
+        (manterConectado ? localStorage : sessionStorage).setItem('sb-auth', token);
+        definirPersistencia(manterConectado);
+    }
     if (manterConectado) {
         localStorage.setItem(CHAVE, JSON.stringify({ usuario, expira: Date.now() + DURACAO_PERMANENTE_MS }));
     } else {
@@ -15,7 +26,7 @@ function lerPermanente() {
     try {
         const registro = JSON.parse(localStorage.getItem(CHAVE));
         if (registro && registro.expira > Date.now()) return registro.usuario;
-        if (registro) localStorage.removeItem(CHAVE);
+        if (registro) encerrarSessao(); // expirou: limpa também o token do Supabase (sb-auth)
     } catch (e) { /* ignora */ }
     return null;
 }
@@ -36,6 +47,9 @@ export function encerrarSessao() {
     try {
         sessionStorage.removeItem(CHAVE);
         localStorage.removeItem(CHAVE);
+        sessionStorage.removeItem('sb-auth');
+        localStorage.removeItem('sb-auth');
+        localStorage.removeItem('authPersistente');
     } catch (e) { /* ignora */ }
 }
 
