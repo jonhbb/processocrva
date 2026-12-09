@@ -49,7 +49,7 @@ Para publicar, copie a pasta para qualquer hospedagem estática (ou servidor com
 
 ### Banco de dados
 
-As tabelas `processos`, `historico`, `credenciais` e `configuracoes` ficam no Supabase. O script `credenciais.sql` cria a tabela de credenciais e o usuário `admin` inicial; o `perfis_e_novidades.sql` adiciona os perfis e as tabelas do sino (troque `SEU_USUARIO` para definir o programador); o `anotacoes_e_lembretes.sql` cria as tabelas de anotações e lembretes; o `configuracoes.sql` cria a tabela de configurações (prazo de atenção; sem ela o sistema usa 30 dias) — **troque a senha padrão** no primeiro acesso (menu lateral > Alterar minha senha).
+As tabelas ficam no Supabase. O esquema e as regras de acesso (RLS por perfil) estão em `supabase/migrations`; scripts antigos de criação ficam em `supabase/legado` só como histórico. O login e as senhas são do Supabase Auth: cada pessoa troca a própria senha em menu lateral > Alterar minha senha.
 
 A URL e a chave pública (anon) do projeto ficam em `js/supabase.js`.
 
@@ -59,10 +59,7 @@ A URL e a chave pública (anon) do projeto ficam em `js/supabase.js`.
 .
 ├── index.html          # Login
 ├── dashboard.html      # Aplicação (dashboard, cadastro, pesquisa, relatórios, configurações, credenciais)
-├── credenciais.sql     # Tabela de credenciais e usuário inicial
-├── configuracoes.sql   # Tabela de configurações (prazo de atenção)
-├── perfis_e_novidades.sql # Perfis de usuário e tabelas do sino de novidades
-├── anotacoes_e_lembretes.sql # Tabelas de anotações e lembretes dos processos
+├── supabase/           # migrations (RLS), Edge Function e scripts legados
 ├── css/style.css       # Estilos da aplicação
 ├── js/
 │   ├── app.js          # Lógica principal (cadastro, pesquisa, dashboard, relatórios)
@@ -88,7 +85,8 @@ As versões estão fixas (ver "Tecnologias"). Para atualizar, baixe a nova vers�
 
 ## Pontos de atenção
 
-- As senhas ainda são comparadas em texto puro no navegador, e o controle de administrador é só de interface. Antes de uso mais amplo, migre para o Supabase Auth (ou hash no servidor) e ative RLS nas tabelas.
+- O login usa Supabase Auth (usuário vira `usuario@processo.local`) e o acesso aos dados é controlado por RLS por perfil (veja `supabase/migrations`). A interface só esconde telas; a proteção real está no banco.
+- Usuários novos são criados pela Edge Function `criar-usuario` (`supabase/functions`), que só administradores e programadores podem chamar.
 - As mensagens de sucesso aparecem como avisos rápidos (toast); erros continuam em modal.
 
 ## Licença

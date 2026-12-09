@@ -14,6 +14,7 @@ import {
     restaurarBackup,
     testarConexao
 } from './supabase.js';
+import { obterUsuarioLogado, ehAdministrador } from './sessao.js';
 import { esc, mostrarMensagem, mostrarToast, contatoHtml, confirmar, comBotaoOcupado, normalizar } from './ui.js';
 import { abrirFechamento, iniciarFechamento } from './fechamento.js';
 import { iniciarAjuda } from './ajuda.js';
@@ -2271,16 +2272,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             const file = event.target.files[0];
             if (!file) return;
 
+            event.target.value = '';
+            if (!ehAdministrador(obterUsuarioLogado())) {
+                mostrarMensagem('Apenas administradores podem restaurar backup.', 'danger');
+                return;
+            }
+            const resposta = window.prompt('ATENÇÃO: restaurar substitui TODOS os processos e históricos atuais pelo conteúdo do arquivo.\nPara continuar, digite RESTAURAR:');
+            if (resposta !== 'RESTAURAR') return;
+
             const reader = new FileReader();
             reader.onload = async (e) => {
                 try {
-                    const conteudo = JSON.parse(e.target.result);
-                    await restaurarBackup(conteudo);
-                    exibirMensagem('Backup restaurado com sucesso!', 'success');
+                    window.mostrarLoading('Restaurando backup...');
+                    await restaurarBackup(e.target.result);
+                    window.esconderLoading();
+                    mostrarMensagem('Backup restaurado com sucesso!', 'success');
                     // Recarrega a página para atualizar os dados
                     setTimeout(() => location.reload(), 1500);
                 } catch (error) {
-                    exibirMensagem('Erro ao restaurar backup: ' + error.message, 'error');
+                    window.esconderLoading();
+                    mostrarMensagem('Erro ao restaurar backup: ' + error.message, 'danger');
                 }
             };
             reader.readAsText(file);

@@ -4,6 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="data:,">
+    <script>
+        // Sem sessão: volta ao login antes de desenhar a página (o RLS no banco é a proteção real).
+        if (!sessionStorage.getItem('usuarioLogado') && !localStorage.getItem('usuarioLogado')) {
+            try { sessionStorage.setItem('destinoPosLogin', location.hash); } catch (e) { /* ignora */ }
+            location.replace('index.html');
+        }
+        // Logout em outra aba derruba esta também.
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'sb-auth' && !e.newValue) location.replace('index.html');
+        });
+    </script>
     <title>CRVA 0371 - Controle de Processos Pendentes</title>
     <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
     <link href="vendor/fontawesome/css/all.min.css" rel="stylesheet">
@@ -926,7 +937,7 @@
                             </div>
                             <div class="mb-3">
                                 <label for="senhaCredencial" class="form-label">Senha</label>
-                                <input type="password" class="form-control" id="senhaCredencial" required>
+                                <input type="password" class="form-control" id="senhaCredencial" minlength="8" required>
                             </div>
                             <div class="mb-3">
                                 <label for="perfilCredencial" class="form-label">Perfil</label>
@@ -1686,7 +1697,7 @@
             const confirmacao = document.getElementById('senhaConfirmacao').value;
             const logado = obterUsuarioLogado();
 
-            if (nova.length < 6) return mostrarErro('A nova senha deve ter pelo menos 6 caracteres.');
+            if (nova.length < 8) return mostrarErro('A nova senha deve ter pelo menos 8 caracteres.');
             if (nova !== confirmacao) return mostrarErro('A confirmação não confere com a nova senha.');
             if (nova === atual) return mostrarErro('A nova senha deve ser diferente da atual.');
 

@@ -26,7 +26,7 @@ function lerPermanente() {
     try {
         const registro = JSON.parse(localStorage.getItem(CHAVE));
         if (registro && registro.expira > Date.now()) return registro.usuario;
-        if (registro) localStorage.removeItem(CHAVE);
+        if (registro) encerrarSessao(); // expirou: limpa também o token do Supabase (sb-auth)
     } catch (e) { /* ignora */ }
     return null;
 }

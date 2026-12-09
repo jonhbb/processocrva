@@ -87,18 +87,18 @@ function verificarSessao() {
     return obterUsuarioLogado() !== null;
 }
 
-// Função para fazer logout
-function fazerLogout() {
+// Função para fazer logout (revoga a sessão no servidor e depois limpa o navegador)
+async function fazerLogout() {
     try {
-        // Limpa a sessão (local e no Supabase Auth)
-        supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-        encerrarSessao();
-        
-        // Redireciona para a página de login
-        window.location.href = 'index.html';
+        await Promise.race([
+            supabase.auth.signOut({ scope: 'local' }),
+            new Promise(resolve => setTimeout(resolve, 3000))
+        ]);
     } catch (error) {
-        console.error('Erro ao fazer logout:', error);
+        console.error('Erro ao encerrar a sessão no servidor:', error);
     }
+    encerrarSessao();
+    window.location.href = 'index.html';
 }
 
 // Exporta as funções
