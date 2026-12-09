@@ -7,7 +7,21 @@ const SUPABASE_URL = 'https://hhqzqohaxrvgpnjnoubz.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhocXpxb2hheHJ2Z3Buam5vdWJ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU1Mzg3MDMsImV4cCI6MjA2MTExNDcwM30.G7p1B55HlGa6GPguXffBWgullfOiUagpEUV_ezCbVVk';
 
 // Inicialização do cliente Supabase
-const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+// A sessão do Supabase Auth segue a mesma regra do app: por aba (sessionStorage) ou,
+// com "manter conectado" (flag authPersistente), no navegador (localStorage).
+const armazenamentoAuth = {
+    getItem: (k) => sessionStorage.getItem(k) ?? localStorage.getItem(k),
+    setItem: (k, v) => {
+        const destino = localStorage.getItem('authPersistente') ? localStorage : sessionStorage;
+        (destino === localStorage ? sessionStorage : localStorage).removeItem(k);
+        destino.setItem(k, v);
+    },
+    removeItem: (k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); }
+};
+
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { storage: armazenamentoAuth, storageKey: 'sb-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
 
 // Exporta o cliente Supabase
 export { supabaseClient as supabase };

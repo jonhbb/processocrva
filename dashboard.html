@@ -1475,8 +1475,7 @@
         // Função para fazer logout
         window.handleLogout = function() {
             console.log('Botão de logout clicado');
-            encerrarSessao();
-            window.location.href = 'index.html';
+            fazerLogout();
         };
 
         // Aviso de conexão e sessão por inatividade
@@ -1523,7 +1522,7 @@
     <script type="module" src="js/app.js"></script>
     <script type="module">
         import { criarCredencial, verificarUsuarioExistente, listarCredenciais, atualizarCredencial, testarConexaoCredenciais } from './js/credenciais.js';
-        import { verificarLogin } from './js/auth.js';
+        import { alterarMinhaSenha } from './js/auth.js';
         import { obterUsuarioLogado, ehAdministrador, ehProgramador, ROTULOS_PERFIL } from './js/sessao.js';
         import { esc, mostrarMensagem, comBotaoOcupado } from './js/ui.js';
 
@@ -1698,11 +1697,8 @@
             if (nova === atual) return mostrarErro('A nova senha deve ser diferente da atual.');
 
             try {
-                const valido = await verificarLogin(logado.usuario, atual);
-                if (!valido) return mostrarErro('Senha atual incorreta.');
-
-                const { success } = await atualizarCredencial(logado.id, { senha: nova });
-                if (!success) return mostrarErro('Não foi possível salvar a nova senha. Tente novamente.');
+                const { success, error } = await alterarMinhaSenha(logado.usuario, atual, nova);
+                if (!success) return mostrarErro(error || 'Não foi possível salvar a nova senha. Tente novamente.');
 
                 bootstrap.Modal.getInstance(document.getElementById('modalAlterarSenha')).hide();
                 mostrarMensagem('Senha alterada com sucesso!', 'success');

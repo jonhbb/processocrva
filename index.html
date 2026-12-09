@@ -218,10 +218,11 @@
             mostrarLoading('Verificando credenciais...');
 
             try {
-                const usuarioEncontrado = await verificarLogin(usuario, senha);
+                const manterConectado = document.getElementById('manterConectado').checked;
+                const usuarioEncontrado = await verificarLogin(usuario, senha, manterConectado);
 
                 if (usuarioEncontrado) {
-                    salvarSessao(usuarioEncontrado, document.getElementById('manterConectado').checked);
+                    salvarSessao(usuarioEncontrado, manterConectado);
                     window.location.href = 'dashboard.html' + destinoPosLogin();
                     return;
                 }
