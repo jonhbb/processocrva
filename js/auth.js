@@ -89,16 +89,13 @@ function verificarSessao() {
 
 // Função para fazer logout
 function fazerLogout() {
-    console.log('Iniciando processo de logout');
     try {
         // Limpa a sessão (local e no Supabase Auth)
         supabase.auth.signOut({ scope: 'local' }).catch(() => {});
         encerrarSessao();
-        console.log('Sessão limpa com sucesso');
         
         // Redireciona para a página de login
         window.location.href = 'index.html';
-        console.log('Redirecionando para index.html');
     } catch (error) {
         console.error('Erro ao fazer logout:', error);
     }

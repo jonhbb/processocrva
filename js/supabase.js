@@ -425,8 +425,6 @@ async function restaurarBackup(arquivoBackup) {
 // Função para testar conexão
 async function testarConexao() {
     try {
-        console.log('Iniciando teste de conexão com o banco...');
-        console.log('URL:', SUPABASE_URL);
         
         const { data, error } = await supabaseClient
             .from('credenciais')
@@ -442,7 +440,6 @@ async function testarConexao() {
             };
         }
 
-        console.log('Conexão bem-sucedida! Dados encontrados:', data);
         return {
             success: true,
             data: data,
@@ -461,7 +458,6 @@ async function testarConexao() {
 // Função para verificar se a tabela existe
 async function verificarTabela(tabela) {
     try {
-        console.log(`Verificando existência da tabela ${tabela}...`);
         const { data, error } = await supabaseClient
             .from(tabela)
             .select('count')
@@ -472,7 +468,6 @@ async function verificarTabela(tabela) {
             return false;
         }
 
-        console.log(`Tabela ${tabela} existe e está acessível`);
         return true;
     } catch (error) {
         console.error(`Erro ao verificar tabela ${tabela}:`, error);

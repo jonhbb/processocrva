@@ -36,7 +36,6 @@ export async function testarConexaoCredenciais() {
 // Função para criar nova credencial
 export async function criarCredencial(nomeColaborador, usuario, senha, perfil = 'usuario') {
     try {
-        console.log('Tentando criar credencial:', { nomeColaborador, usuario });
         
         // A criação do usuário no Supabase Auth exige chave de serviço: roda na Edge Function "criar-usuario".
         const { data: resposta, error } = await supabase.functions.invoke('criar-usuario', {
@@ -50,7 +49,6 @@ export async function criarCredencial(nomeColaborador, usuario, senha, perfil = 
         }
         if (resposta && resposta.error) throw new Error(resposta.error);
 
-        console.log('Credencial criada com sucesso:', data);
         return { success: true, data };
     } catch (error) {
         console.error('Erro ao criar credencial:', error);
