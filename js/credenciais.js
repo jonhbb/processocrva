@@ -6,7 +6,7 @@ export async function testarConexaoCredenciais() {
         // Tenta listar as credenciais
         const { data, error } = await supabase
             .from('credenciais')
-            .select('*')
+            .select('id')
             .limit(1);
 
         if (error) {

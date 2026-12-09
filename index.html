@@ -122,7 +122,7 @@
     <script type="module">
         import { verificarLogin } from './js/auth.js';
         import { salvarSessao, obterUsuarioLogado } from './js/sessao.js';
-        import { testarConexao, verificarTabela } from './js/supabase.js';
+        import { testarConexao } from './js/supabase.js';
 
         // Aviso dentro da própria tela de login
         function mostrarAviso(mensagem, tipo = 'danger') {
@@ -163,10 +163,6 @@
                     console.error('Erro na conexão com o banco:', resultadoConexao.error);
                     mostrarAviso('Sem conexão com o banco de dados. Verifique a internet e recarregue a página.');
                     return;
-                }
-                const tabelaExiste = await verificarTabela('credenciais');
-                if (!tabelaExiste) {
-                    mostrarAviso('Tabela de credenciais não encontrada no banco de dados.');
                 }
             } catch (error) {
                 console.error('Erro ao testar conexão:', error);

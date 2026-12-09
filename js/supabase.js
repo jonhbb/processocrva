@@ -1,4 +1,4 @@
-// Supabase 2.39.3 empacotado localmente em vendor/ (sem dependência de CDN)
+// Supabase (supabase-js 2.120.0) empacotado localmente em vendor/ (sem dependência de CDN)
 import { obterUsuarioLogado } from './sessao.js';
 import { createClient } from '../vendor/supabase/supabase.js';
 
@@ -451,9 +451,10 @@ async function restaurarBackup(arquivoBackup) {
 async function testarConexao() {
     try {
         
+        // Ping leve numa tabela pública de monitoramento (não depende de login nem expõe dados de usuários)
         const { data, error } = await supabaseClient
-            .from('credenciais')
-            .select('*')
+            .from('monitoramento_atividade')
+            .select('id')
             .limit(1);
 
         if (error) {
